@@ -1,0 +1,8 @@
+# Colab already ships torch/torchvision with CUDA; do not reinstall them there.
+# Exact versions used for every run are recorded in runs/**/env.json.
+torch>=2.1
+torchvision>=0.16
+numpy
+pyyaml
+pillow
+pytest

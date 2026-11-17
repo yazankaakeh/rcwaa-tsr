@@ -1,0 +1,12 @@
+# data and run artefacts (runs are kept on Google Drive, not in git)
+/data/
+/runs/
+*.pt
+*.npz
+!splits/*.json
+
+# python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/

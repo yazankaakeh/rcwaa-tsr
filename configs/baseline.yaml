@@ -1,0 +1,42 @@
+# Phase 1 — clean baseline (no augmentation).
+# Every key here is recorded in the run directory. Override from CLI with
+#   --set train.epochs=5 --set data.img_size=96
+experiment: baseline_noaug
+
+seed: 0
+
+data:
+  root: /content/data            # where torchvision downloads GTSRB
+  split_file: splits/gtsrb_tracksplit_v1.json
+  img_size: 64
+  mean: [0.485, 0.456, 0.406]    # ImageNet (D-005)
+  std: [0.229, 0.224, 0.225]
+  cache_images: true             # D-010
+  num_workers: 2                 # Colab has 2 vCPUs
+  augmentation: none             # Phase 1: no augmentation
+
+model:
+  name: mobilenet_v3_small
+  pretrained: true
+  dropout: 0.2
+  num_classes: 43
+
+train:
+  epochs: 30
+  batch_size: 128
+  optimizer: adamw
+  lr: 0.001
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  label_smoothing: 0.0
+  grad_clip_norm: null
+  amp: true                      # only active on CUDA
+  select_metric: macro_f1        # D-007
+
+eval:
+  batch_size: 512
+  ece_bins: 15
+
+runtime:
+  deterministic: true            # D-008
+  output_dir: runs
