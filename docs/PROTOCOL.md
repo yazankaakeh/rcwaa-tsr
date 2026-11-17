@@ -1,7 +1,7 @@
 # Experimental Protocol
 
 **Project:** Risk-Constrained Weakness-Aware Augmentation for Robust Traffic Sign Recognition
-**Status:** v0.1 — pre-registered before any model was trained. Changes after Phase 1 must be logged in the *Protocol change log* at the bottom with a date and reason.
+**Status:** v0.2 — aligned with the submitted one-page proposal (ARI5004). Pre-registered before any model was trained. Changes after Phase 1 must be logged in the *Protocol change log* at the bottom with a date and reason.
 
 ---
 
@@ -9,9 +9,10 @@
 
 | ID | Question | Hypothesis (to be tested, **not assumed**) |
 |----|----------|--------------------------------------------|
-| RQ1 | Where does a clean-trained MobileNetV3-Small fail on GTSRB? | Errors concentrate in a subset of classes (e.g. visually similar speed limits) and under specific degradations (blur, low resolution, low light, occlusion). |
-| RQ2 | Does allocating augmentation budget according to measured weaknesses improve robustness more than spending the same budget uniformly? | H2: weakness-aware allocation > uniform allocation of the *same* operations at the *same* budget, on corrupted test accuracy. |
-| RQ3 | Does a risk constraint keep clean accuracy within a tolerance of the baseline while retaining robustness gains? | H3: the constrained variant's clean accuracy drop is ≤ ε while its robustness gain is not significantly smaller than the unconstrained variant. |
+| RQ (proposal) | Can a feedback-driven, class-aware augmentation policy improve robustness under a fixed computational budget without an unacceptable loss in clean accuracy? | — |
+| RQ1 | Where does a clean-trained MobileNetV3-Small fail on GTSRB? | Errors concentrate in a subset of (class, corruption) pairs. |
+| RQ2 | Does feedback-driven class × corruption allocation beat the *same* corruptions applied with fixed probability at the *same* budget? | H2: proposed > fixed-probability corruption augmentation on mean and worst-class corruption accuracy. |
+| RQ3 | Does the clean-accuracy safeguard keep clean accuracy within tolerance τ while retaining robustness gains? | H3: clean accuracy drop vs. standard training ≤ τ; robustness gain not significantly smaller than without the safeguard. |
 | RQ4 | Which components matter? | Answered by ablations (Section 7). |
 
 A null or negative result for H2/H3 is a valid outcome and will be reported as such.
@@ -22,12 +23,13 @@ A null or negative result for H2/H3 is a valid outcome and will be reported as s
 |-----------|--------|------------------|
 | MobileNetV3-Small, ImageNet pretraining, fine-tuning | Established | Howard et al., 2019 |
 | GTSRB benchmark | Established | Stallkamp et al., 2012 |
-| Standard / RandAugment / TrivialAugment / AugMix | Established (baselines) | Cubuk et al. 2020; Müller & Hutter 2021; Hendrycks et al. 2020 |
+| Fixed-probability corruption augmentation; AugMix | Established (baselines) | Hendrycks et al. 2020 |
 | Common-corruption robustness evaluation | Established | Hendrycks & Dietterich, 2019 |
 | Class-dependent effects of augmentation | Established observation | Balestriero et al., 2022 |
 | Constrained learning via Lagrangian duality | Established technique | e.g. Chamon & Ribeiro line of work |
-| **Weakness score from a held-out probe split, driving per-(class, corruption) augmentation allocation** | **Proposed** | — |
-| **Clean-risk constraint on that allocation (dual-variable controlled augmentation strength)** | **Proposed** | — |
+| Exponential moving average of error estimates | Established technique | — |
+| **Class-conditioned controller: per-(class, corruption) error on the controller-feedback split → augmentation probability and severity, with sampling bounds** | **Proposed** | — |
+| **Clean-accuracy safeguard: reduce augmentation intensity when clean feedback accuracy drops beyond tolerance τ** | **Proposed** | — |
 
 The novelty claim is **provisional** until a literature review (to be done before Phase 3) confirms no prior work already does this exact combination. If prior work is found, the contribution is reframed as a replication/extension.
 
@@ -46,11 +48,14 @@ GTSRB training images come in **tracks**: ~30 consecutive frames of the same phy
 
 ### 3.3 Role of each split
 
+Naming: `probe` in the code = **controller-feedback subset** in the proposal; `val` = **model-validation subset**.
+
+
 | Split | Used for | Never used for |
 |-------|----------|----------------|
 | `train` | Gradient updates; the only data that is ever augmented. | Model selection, reporting |
-| `probe` | Phase 2+: estimating weakness scores that drive augmentation. | Gradient updates, checkpoint selection |
-| `val` | Checkpoint selection, hyper-parameter choices, the risk constraint's clean-risk estimate, development-time reporting. | Gradient updates, weakness estimation |
+| `probe` (controller-feedback) | Phase 2+: per-(class, corruption) error estimates for the controller **and** clean accuracy for the safeguard. | Gradient updates, checkpoint selection, reporting |
+| `val` (model-validation) | Checkpoint selection, hyper-parameter choices, development-time reporting. | Gradient updates, controller decisions |
 | `test` (official) | One final evaluation of all frozen methods (Phase 7). | Anything else |
 
 **Why a separate probe split:** weakness scores computed on training data are near zero (the model memorises it), and computing them on `val` would make `val` both the signal the method optimises *and* the yardstick it is judged by. The probe split removes that circularity.
@@ -60,8 +65,13 @@ GTSRB training images come in **tracks**: ~30 consecutive frames of the same phy
 * Normalise with **ImageNet mean/std** (matches the pretrained weights; also means no statistic is estimated from data, so there is nothing to leak).
 * **No horizontal flip in any method**: flipping changes semantics (e.g. *turn left* ↔ *turn right*, classes 33/34, 36/37, 38/39).
 
-### 3.5 Robustness evaluation sets (Phase 2 onward)
-Corrupted versions are generated *on the fly, deterministically* (seeded per image) from `val` during development and from `test` only in Phase 7. Corruption families (5 severities each): Gaussian noise, motion blur, defocus blur, low resolution (down-up sampling), brightness (dark), contrast, fog/haze, JPEG compression, partial occlusion. Corruptions used for **evaluation** are fixed before Phase 3; we additionally report a **held-out corruption subset** that the augmentation method never generates, to test generalisation beyond the augmented families.
+### 3.5 Corruptions (Phase 2 onward)
+Corruption families (as in the proposal): **motion blur, Gaussian noise, brightness/contrast change** (brightness and contrast reported separately). All are bounded so the sign stays recognisable; the label is never changed.
+
+* **Severity 1–5** per family, parameters fixed before Phase 3 and recorded in config.
+* **Training / controller-feedback severities:** 1–3. **Held-out severities:** 4–5, never generated during training or used for feedback → tests generalisation beyond the controller's feedback conditions (proposal: "held-out corruption-severity evaluation").
+* Corrupted evaluation images are generated deterministically (seeded per image) from `val` during development and from `test` only in Phase 7.
+* Optional, only if time allows: unseen corruption families (e.g. defocus blur, JPEG) as an extra generalisation check.
 
 ## 4. Model and training (fixed across all methods)
 
@@ -82,7 +92,8 @@ All methods share the same budget: **same epochs, same number of optimiser steps
 ## 5. Metrics
 
 * **Clean:** top-1 accuracy, macro-F1, balanced accuracy, NLL, ECE (15 bins), per-class precision/recall/F1, confusion matrix.
-* **Robustness (Phase 2+):** accuracy per corruption × severity, mean corruption accuracy (mCA), relative robustness (mCA / clean acc), worst-class accuracy, worst-(class, corruption) accuracy.
+* **Robustness (Phase 2+):** accuracy per corruption × severity, **average corruption accuracy**, **worst-class corruption accuracy**, worst-(class, corruption) accuracy; reported separately for seen (1–3) and held-out (4–5) severities.
+* **Training cost:** wall-clock time, GPU-hours, images processed, and the controller's feedback-evaluation overhead.
 * **Risk:** clean accuracy drop Δ vs. baseline with 95 % CI.
 
 ## 6. Phases
@@ -92,21 +103,24 @@ All methods share the same budget: **same epochs, same number of optimiser steps
 | 0 | Protocol, repo, frozen track split | No |
 | **1** | **Reproducible clean baseline (no augmentation), 3 seeds, val metrics** | **No** |
 | 2 | Weakness diagnosis on `probe`/`val`: per-class errors, confusion pairs, corruption sensitivity, image-quality proxies | No |
-| 3 | Weakness-aware augmentation (WAA) | No |
-| 4 | Risk-constrained WAA (RC-WAA) | No |
-| 5 | Comparison: no-aug, standard, RandAugment, TrivialAugment, AugMix, **uniform same-ops**, WAA, RC-WAA | No |
+| 3 | Controller: periodic feedback evaluation, EMA error matrix, class-conditioned probability + severity allocation with bounds | No |
+| 4 | Clean-accuracy safeguard (intensity reduction beyond tolerance τ) | No |
+| 5 | Comparison (proposal): standard training, fixed-probability corruption augmentation, AugMix, proposed controller | No |
 | 6 | Ablations | No |
 | 7 | Single final evaluation on official test (clean + corrupted) | **Yes, once** |
 
-The **uniform same-ops** control in Phase 5 is mandatory: it uses exactly the operations and total augmentation probability of WAA but allocates them uniformly. Without it, any gain could come from the operations themselves rather than from weakness-awareness.
+The **fixed-probability corruption augmentation** baseline is the key control: same corruption families, same severity range and the same *average* augmentation probability as the proposed controller, but allocated uniformly and statically. Without it, any gain could come from the corruptions themselves rather than from feedback allocation.
+
+"Standard training" = Phase 1 baseline (no augmentation).
 
 ## 7. Ablations (Phase 6, pre-registered)
 
-1. Weakness signal: class-only vs. corruption-only vs. joint (class × corruption).
-2. Risk tolerance ε ∈ {0.25, 0.5, 1.0} percentage points.
-3. Weakness re-estimation frequency: once vs. every k epochs.
-4. Probe split size: 15 % vs. 7.5 % of tracks.
-5. Pretrained vs. from-scratch backbone (baseline and RC-WAA only).
+Committed in the proposal:
+1. **− class awareness:** controller allocates per corruption only (shared across classes).
+2. **− feedback adaptation:** allocation estimated once (from the Phase-1 baseline on the feedback split) and kept fixed.
+3. **− clean-accuracy safeguard:** controller without intensity reduction.
+
+Optional if compute allows: tolerance τ sensitivity; feedback interval.
 
 ## 8. Statistical analysis
 
@@ -130,3 +144,4 @@ The official test set is only downloaded and read by `scripts/final_eval.py` (Ph
 | Date | Change | Reason |
 |------|--------|--------|
 | 2026-11-17 | v0.1 created | Initial pre-registration |
+| 2026-11-18 | v0.2: corruptions, baselines, ablations, metrics and safeguard aligned to submitted proposal; held-out *severities*; safeguard measured on controller-feedback split | Proposal is the commitment to the instructor |

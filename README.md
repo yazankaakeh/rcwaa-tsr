@@ -24,7 +24,7 @@ tests/              unit + end-to-end smoke tests on a fake dataset
 TEST_ACCESS_LOG.md  every access to the official test set
 ```
 
-Planned additions per phase: `src/rcwaa/robustness/` (corruptions, Phase 2), `src/rcwaa/augment/` (WAA + baselines, Phases 3–5), `src/rcwaa/constraints/` (risk constraint, Phase 4), `scripts/diagnose.py`, `scripts/final_eval.py`.
+Planned additions per phase: `src/rcwaa/robustness/` (corruptions, Phase 2), `src/rcwaa/augment/` (corruptions, controller, AugMix baseline, Phases 3–5), `src/rcwaa/augment/safeguard.py` (clean-accuracy safeguard, Phase 4), `scripts/diagnose.py`, `scripts/final_eval.py`.
 
 ## Quick start (local)
 
@@ -50,4 +50,4 @@ Open `notebooks/01_phase1_baseline_colab.ipynb`, set `REPO_URL`, run top to bott
 
 ## What is ours vs. established
 
-See PROTOCOL §2. Backbone, dataset, standard augmentations, corruption benchmarks and Lagrangian constrained learning are established; the proposed part is the **probe-based weakness allocation of augmentation** combined with a **clean-risk constraint**, pending a literature check.
+See PROTOCOL §2. Backbone, dataset, standard augmentations, corruption benchmarks and Lagrangian constrained learning are established; the proposed part is the **feedback-driven class × corruption controller** combined with a **clean-accuracy safeguard**, pending a literature check.
