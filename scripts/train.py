@@ -126,7 +126,7 @@ def main() -> None:
 
     start_epoch, best_score, best_epoch = 0, -float("inf"), -1
     if resuming:
-        ck = torch.load(run_dir / "last.pt", map_location=device, weights_only=False)
+        ck = torch.load(run_dir / "last.pt", map_location="cpu", weights_only=False)
         model.load_state_dict(ck["model"])
         optimizer.load_state_dict(ck["optimizer"])
         scheduler.load_state_dict(ck["scheduler"])
