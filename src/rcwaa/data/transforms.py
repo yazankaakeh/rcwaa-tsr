@@ -20,7 +20,17 @@ def build_eval_transform(img_size: int, mean, std) -> T.Compose:
 
 def build_train_transform(name: str, img_size: int, mean, std) -> T.Compose:
     if name == "none":
+        # Corruption-based methods (fixed / rcwaa) are applied on the GPU per batch,
+        # see rcwaa.augment; the dataset itself stays un-augmented.
         return build_eval_transform(img_size, mean, std)
+    if name == "augmix":
+        # torchvision AugMix (Hendrycks et al. 2020) on the resized image; no JSD loss (D-015).
+        return T.Compose([
+            T.Resize((img_size, img_size), antialias=True),
+            T.AugMix(),
+            T.ToTensor(),
+            T.Normalize(mean, std),
+        ])
     raise NotImplementedError(
         f"augmentation='{name}' is not implemented yet (Phase 1 supports only 'none')."
     )

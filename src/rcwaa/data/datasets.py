@@ -1,6 +1,8 @@
 """Dataset wrappers and loader construction."""
 from __future__ import annotations
 
+import hashlib
+import pickle
 from pathlib import Path
 from typing import Callable
 
@@ -28,8 +30,9 @@ class GTSRBSubset(Dataset):
             self.preload()
 
     def preload(self) -> None:
-        """Decode every image once at original resolution (D-010)."""
-        self._cache = [self._read(i) for i in self.indices]
+        """Decode every image once at original resolution (D-010), via the on-disk cache (D-014)."""
+        arrays = decoded_cache(self.root, self.samples)
+        self._cache = [arrays[i] for i in self.indices]
 
     def _read(self, global_idx: int) -> np.ndarray:
         with Image.open(self.root / self.samples[global_idx].rel_path) as im:
@@ -49,6 +52,36 @@ class GTSRBSubset(Dataset):
     @property
     def labels(self) -> np.ndarray:
         return np.array([self.samples[i].label for i in self.indices])
+
+
+_DECODED: dict = {}
+
+
+def decoded_cache(root: Path, samples: list[Sample]) -> list[np.ndarray]:
+    """All training images decoded once and pickled next to the data (D-014).
+
+    Decoding ~27k small .ppm files takes ~10 min on Windows (per-file open cost);
+    the pickle loads in seconds. Keyed by the sample list, so a changed index
+    rebuilds it. Contents are identical to decoding the files directly.
+    """
+    key = hashlib.sha256("|".join(s.rel_path for s in samples).encode()).hexdigest()[:16]
+    if key in _DECODED:
+        return _DECODED[key]
+    path = Path(root) / f"decoded_train_{key}.pkl"
+    if path.exists():
+        with open(path, "rb") as f:
+            arrays = pickle.load(f)
+    else:
+        arrays = []
+        for s in samples:
+            with Image.open(Path(root) / s.rel_path) as im:
+                arrays.append(np.asarray(im.convert("RGB"), dtype=np.uint8).copy())
+        tmp = path.with_suffix(".tmp")
+        with open(tmp, "wb") as f:
+            pickle.dump(arrays, f, protocol=pickle.HIGHEST_PROTOCOL)
+        tmp.replace(path)
+    _DECODED[key] = arrays
+    return arrays
 
 
 def build_datasets(cfg: dict, samples: list[Sample], split: dict[str, list[int]],

@@ -6,13 +6,13 @@ experiment: baseline_noaug
 seed: 0
 
 data:
-  root: /content/data            # where torchvision downloads GTSRB
+  root: data                     # where torchvision downloads GTSRB (Colab: /content/data)
   split_file: splits/gtsrb_tracksplit_v1.json
   img_size: 64
   mean: [0.485, 0.456, 0.406]    # ImageNet (D-005)
   std: [0.229, 0.224, 0.225]
   cache_images: true             # D-010
-  num_workers: 2                 # Colab has 2 vCPUs
+  num_workers: 4                 # Colab: 2
   augmentation: none             # Phase 1: no augmentation
 
 model:
@@ -36,6 +36,8 @@ train:
 eval:
   batch_size: 512
   ece_bins: 15
+  log_probe_clean: true          # clean probe accuracy per epoch -> safeguard reference
+  robust_final: true             # corruption report on val for the selected checkpoint
 
 runtime:
   deterministic: true            # D-008

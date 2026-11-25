@@ -145,3 +145,7 @@ The official test set is only downloaded and read by `scripts/final_eval.py` (Ph
 |------|--------|--------|
 | 2026-11-17 | v0.1 created | Initial pre-registration |
 | 2026-11-18 | v0.2: corruptions, baselines, ablations, metrics and safeguard aligned to submitted proposal; held-out *severities*; safeguard measured on controller-feedback split | Proposal is the commitment to the instructor |
+| 2026-11-25 | Data: torchvision GTSRB training set has 26,640 images / 888 tracks (not 39,209); split 18,420 / 4,110 / 4,110 | Actual download; split frozen as v1 |
+| 2026-11-25 | Corruptions applied at model resolution (64x64) on the GPU; severity parameters fixed in `rcwaa/augment/corruptions.py` before Phase 3 | D-013 |
+| 2026-11-25 | Safeguard reference = baseline clean probe accuracy per epoch (mean of 3 seeds); tau = 1 pp, eta = 10; rho = 0.5 | Defined before Phase 3 runs |
+| 2026-11-25 | Phases 1-6 executed on local RTX 3050 (implementation and runs by Claude at the student's request; see AI Use Declaration) | Time constraint |

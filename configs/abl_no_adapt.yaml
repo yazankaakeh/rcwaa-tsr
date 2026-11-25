@@ -1,0 +1,66 @@
+# abl_no_adapt: generated from baseline.yaml; only data.augmentation / augment differ (PROTOCOL §6-7).
+experiment: abl_no_adapt
+seed: 0
+data:
+  root: data
+  split_file: splits/gtsrb_tracksplit_v1.json
+  img_size: 64
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+  cache_images: true
+  num_workers: 4
+  augmentation: none
+model:
+  name: mobilenet_v3_small
+  pretrained: true
+  dropout: 0.2
+  num_classes: 43
+train:
+  epochs: 30
+  batch_size: 128
+  optimizer: adamw
+  lr: 0.001
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  label_smoothing: 0.0
+  grad_clip_norm: null
+  amp: true
+  select_metric: macro_f1
+eval:
+  batch_size: 512
+  ece_bins: 15
+  log_probe_clean: true
+  robust_final: true
+runtime:
+  deterministic: true
+  output_dir: runs
+augment:
+  method: rcwaa
+  rho: 0.5
+  train_severities:
+  - 1
+  - 2
+  - 3
+  controller:
+    class_aware: true
+    adaptive: false
+    gamma: 1.0
+    ema: 0.5
+    eps: 0.02
+    pmin_frac: 0.25
+    pmax_frac: 4.0
+    row_cap: 0.95
+    sev_uniform_mix: 0.5
+    feedback_every: 1
+    init_error_file: results/phase2_diagnosis/cell_error_probe_seen.npy
+  safeguard:
+    enabled: true
+    tau: 0.01
+    eta: 10.0
+    reference_file: results/phase2_diagnosis/probe_clean_curve.json

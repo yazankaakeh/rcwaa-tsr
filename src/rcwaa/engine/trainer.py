@@ -33,13 +33,17 @@ def build_scheduler(optimizer, steps_per_epoch: int, cfg: dict):
 
 
 def train_one_epoch(model, loader: DataLoader, optimizer, scheduler, scaler, criterion,
-                    device: torch.device, amp: bool, grad_clip_norm: float | None = None) -> dict:
+                    device: torch.device, amp: bool, grad_clip_norm: float | None = None,
+                    batch_hook=None) -> dict:
+    """``batch_hook(x, y) -> x`` applies GPU-side augmentation to the training batch only."""
     model.train()
     total_loss, correct, seen = 0.0, 0, 0
     t0 = time.time()
     for x, y, _ in loader:
         x = x.to(device, non_blocking=True)
         y = y.to(device, non_blocking=True)
+        if batch_hook is not None:
+            x = batch_hook(x, y)
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, enabled=amp):
             logits = model(x)

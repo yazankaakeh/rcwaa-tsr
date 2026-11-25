@@ -56,3 +56,15 @@ Short ADR-style log. Each entry: context → decision → consequences. Add a ne
 ### D-012 — NumPy-only metrics
 **Decision:** Implement metrics in NumPy with unit tests instead of depending on scikit-learn defaults.
 **Consequences:** Exact metric definitions are visible and tested (e.g. macro averages ignore classes absent from the evaluated split).
+
+### D-013 — GPU-side corruptions at model resolution
+**Decision:** Corruptions (motion blur, Gaussian noise, brightness, contrast; severity 1-5) are applied per batch on the GPU to the 64x64 input in [0,1] space, for training, controller feedback and evaluation alike.
+**Consequences:** Fast (an epoch takes ~7 s); corruption strength is defined at the resolution the deployed model sees. This deviates from D-010's "augment at original resolution".
+
+### D-014 — On-disk decoded image cache
+**Decision:** All training images are decoded once and pickled to `data/decoded_train_<key>.pkl`.
+**Consequences:** Dataset build time drops from ~570 s to seconds on Windows. Pixel content is identical.
+
+### D-015 — AugMix without JSD loss
+**Decision:** Use torchvision `T.AugMix()` defaults on the resized image, with plain cross-entropy.
+**Consequences:** A weaker AugMix than the original paper (which adds a Jensen-Shannon consistency loss). State this in the report.
