@@ -149,3 +149,5 @@ The official test set is only downloaded and read by `scripts/final_eval.py` (Ph
 | 2026-11-25 | Corruptions applied at model resolution (64x64) on the GPU; severity parameters fixed in `rcwaa/augment/corruptions.py` before Phase 3 | D-013 |
 | 2026-11-25 | Safeguard reference = baseline clean probe accuracy per epoch (mean of 3 seeds); tau = 1 pp, eta = 10; rho = 0.5 | Defined before Phase 3 runs |
 | 2026-11-25 | Phases 1-6 executed on local RTX 3050 (implementation and runs by Claude at the student's request; see AI Use Declaration) | Time constraint |
+| 2026-11-25 | Input size switched 64 -> 96 for all methods (pre-registered D-006 check, decided on val only: baseline clean acc 81.6 -> 91.7, macro-F1 73.3 -> 86.9, 3 seeds). All Phase 1-6 runs repeated at 96 px; 64 px results archived in results/64px | D-006 |
+| 2026-11-25 | Phase 7 executed once (all 21 frozen 96 px runs), results in results/phase7_test.md | Final evaluation |

@@ -5,3 +5,4 @@ Every access to the official GTSRB test set is appended here automatically by
 
 | UTC timestamp | Reason |
 |---|---|
+| 2026-11-25T20:46:21.121292+00:00 | Phase 7 final evaluation (img_size=96) |

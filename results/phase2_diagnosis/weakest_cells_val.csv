@@ -1,31 +1,31 @@
 class_id,class_name,corruption,acc_seen_mean
-0,Speed limit (20km/h),gaussian_noise,0.0000
-0,Speed limit (20km/h),brightness,0.0000
-0,Speed limit (20km/h),contrast,0.0000
-27,Pedestrians,motion_blur,0.0000
-27,Pedestrians,brightness,0.0000
-27,Pedestrians,contrast,0.0000
-0,Speed limit (20km/h),motion_blur,0.0259
-39,Keep left,gaussian_noise,0.0259
-19,Dangerous curve left,contrast,0.0296
-19,Dangerous curve left,gaussian_noise,0.0370
-27,Pedestrians,gaussian_noise,0.0370
-21,Double curve,contrast,0.0444
-19,Dangerous curve left,motion_blur,0.0556
-19,Dangerous curve left,brightness,0.0630
-22,Bumpy road,gaussian_noise,0.0778
-40,Roundabout mandatory,gaussian_noise,0.0889
-39,Keep left,contrast,0.1074
-21,Double curve,brightness,0.1185
-39,Keep left,motion_blur,0.1296
-41,End of no passing,gaussian_noise,0.1667
-21,Double curve,motion_blur,0.1815
-28,Children crossing,contrast,0.2037
-21,Double curve,gaussian_noise,0.2111
-34,Turn left ahead,contrast,0.2370
-8,Speed limit (120km/h),gaussian_noise,0.2533
-39,Keep left,brightness,0.2593
-29,Bicycles crossing,gaussian_noise,0.2630
-32,End of all speed and passing limits,gaussian_noise,0.2630
-37,Go straight or left,gaussian_noise,0.2667
-28,Children crossing,gaussian_noise,0.2704
+19,Dangerous curve left,contrast,0.0074
+27,Pedestrians,gaussian_noise,0.0148
+19,Dangerous curve left,motion_blur,0.0259
+39,Keep left,gaussian_noise,0.0333
+19,Dangerous curve left,brightness,0.0370
+0,Speed limit (20km/h),gaussian_noise,0.0852
+41,End of no passing,gaussian_noise,0.0889
+19,Dangerous curve left,gaussian_noise,0.1037
+27,Pedestrians,contrast,0.2037
+8,Speed limit (120km/h),gaussian_noise,0.2281
+26,Traffic signals,gaussian_noise,0.2833
+37,Go straight or left,gaussian_noise,0.2852
+0,Speed limit (20km/h),motion_blur,0.3333
+27,Pedestrians,motion_blur,0.3407
+27,Pedestrians,brightness,0.3444
+0,Speed limit (20km/h),contrast,0.3481
+0,Speed limit (20km/h),brightness,0.3556
+42,End of no passing by vehicles over 3.5t,gaussian_noise,0.4111
+40,Roundabout mandatory,gaussian_noise,0.4222
+34,Turn left ahead,contrast,0.4537
+42,End of no passing by vehicles over 3.5t,motion_blur,0.4556
+28,Children crossing,gaussian_noise,0.4778
+34,Turn left ahead,brightness,0.4815
+33,Turn right ahead,gaussian_noise,0.4907
+29,Bicycles crossing,motion_blur,0.4926
+16,Vehicles over 3.5t prohibited,gaussian_noise,0.5056
+20,Dangerous curve right,gaussian_noise,0.5148
+32,End of all speed and passing limits,gaussian_noise,0.5259
+11,Right-of-way at next intersection,gaussian_noise,0.5333
+34,Turn left ahead,motion_blur,0.5500

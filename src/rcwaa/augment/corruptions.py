@@ -77,6 +77,9 @@ def corrupt(x: torch.Tensor, family: str, severity: int, gen: torch.Generator) -
     if not 1 <= severity <= 5:
         raise ValueError(f"severity must be in 1..5, got {severity}")
     p = SEVERITY_PARAMS[family][severity - 1]
+    if family == "motion_blur" and x.shape[-1] != 64:
+        # blur lengths are defined for 64x64; keep the same relative extent at other sizes
+        p = int(round(p * x.shape[-1] / 64)) | 1
     return _FUNCS[family](x.float(), p, gen).clamp_(0.0, 1.0)
 
 

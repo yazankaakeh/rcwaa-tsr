@@ -16,3 +16,5 @@ __pycache__/
 /runs_smoke/
 /results_smoke/
 /.idea/
+/runs_64px/
+/runs_96/

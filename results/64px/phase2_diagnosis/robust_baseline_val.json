@@ -1,0 +1,84 @@
+{
+ "clean_accuracy": {
+  "mean": 0.816139497161395,
+  "std": 0.007694961082323067
+ },
+ "mean_corr_acc_seen": {
+  "mean": 0.7088199513381994,
+  "std": 0.0024076688566558885
+ },
+ "worst_class_corr_acc_seen": {
+  "mean": 0.00462962962962963,
+  "std": 0.0013094570021973102
+ },
+ "worst_cell_acc_seen": {
+  "mean": 0.0,
+  "std": 0.0
+ },
+ "motion_blur_acc_seen": {
+  "mean": 0.7832116788321167,
+  "std": 0.007922397509489509
+ },
+ "gaussian_noise_acc_seen": {
+  "mean": 0.5776696404433631,
+  "std": 0.011523351004700373
+ },
+ "brightness_acc_seen": {
+  "mean": 0.756772100567721,
+  "std": 0.005391164005196628
+ },
+ "contrast_acc_seen": {
+  "mean": 0.7176263855095971,
+  "std": 0.001405265360191092
+ },
+ "mean_corr_acc_heldout": {
+  "mean": 0.539213300892133,
+  "std": 0.005817903850597526
+ },
+ "worst_class_corr_acc_heldout": {
+  "mean": 0.001388888888888889,
+  "std": 0.001964185503295965
+ },
+ "worst_cell_acc_heldout": {
+  "mean": 0.0,
+  "std": 0.0
+ },
+ "motion_blur_acc_heldout": {
+  "mean": 0.6540551500405515,
+  "std": 0.012376248831892034
+ },
+ "gaussian_noise_acc_heldout": {
+  "mean": 0.3050283860502839,
+  "std": 0.022887074273099713
+ },
+ "brightness_acc_heldout": {
+  "mean": 0.6694647201946472,
+  "std": 0.015449962002099972
+ },
+ "contrast_acc_heldout": {
+  "mean": 0.5283049472830494,
+  "std": 0.007066673450378573
+ },
+ "per_condition": {
+  "motion_blur_s1": 0.808029197080292,
+  "motion_blur_s2": 0.7917274939172749,
+  "motion_blur_s3": 0.7498783454987835,
+  "motion_blur_s4": 0.6895377128953771,
+  "motion_blur_s5": 0.6185725871857258,
+  "gaussian_noise_s1": 0.6933495539334956,
+  "gaussian_noise_s2": 0.5699918896999189,
+  "gaussian_noise_s3": 0.4696674776966748,
+  "gaussian_noise_s4": 0.3515815085158151,
+  "gaussian_noise_s5": 0.25847526358475265,
+  "brightness_s1": 0.7853203568532036,
+  "brightness_s2": 0.7570965125709651,
+  "brightness_s3": 0.7278994322789943,
+  "brightness_s4": 0.6966747769667477,
+  "brightness_s5": 0.6422546634225467,
+  "contrast_s1": 0.7752635847526358,
+  "contrast_s2": 0.7173560421735604,
+  "contrast_s3": 0.6602595296025954,
+  "contrast_s4": 0.5753446877534468,
+  "contrast_s5": 0.4812652068126521
+ }
+}

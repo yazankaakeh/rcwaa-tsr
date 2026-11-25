@@ -8,7 +8,7 @@ seed: 0
 data:
   root: data                     # where torchvision downloads GTSRB (Colab: /content/data)
   split_file: splits/gtsrb_tracksplit_v1.json
-  img_size: 64
+  img_size: 96
   mean: [0.485, 0.456, 0.406]    # ImageNet (D-005)
   std: [0.229, 0.224, 0.225]
   cache_images: true             # D-010

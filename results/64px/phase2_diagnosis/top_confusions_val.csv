@@ -1,0 +1,21 @@
+true,true_name,pred,pred_name,count_over_seeds
+1,Speed limit (30km/h),2,Speed limit (50km/h),152
+10,No passing for vehicles over 3.5t,9,No passing,98
+4,Speed limit (70km/h),2,Speed limit (50km/h),91
+27,Pedestrians,26,Traffic signals,59
+11,Right-of-way at next intersection,25,Road work,53
+8,Speed limit (120km/h),4,Speed limit (70km/h),49
+2,Speed limit (50km/h),1,Speed limit (30km/h),47
+5,Speed limit (80km/h),3,Speed limit (60km/h),47
+4,Speed limit (70km/h),1,Speed limit (30km/h),46
+28,Children crossing,25,Road work,45
+0,Speed limit (20km/h),1,Speed limit (30km/h),44
+34,Turn left ahead,40,Roundabout mandatory,42
+22,Bumpy road,31,Wild animals crossing,38
+2,Speed limit (50km/h),5,Speed limit (80km/h),38
+1,Speed limit (30km/h),4,Speed limit (70km/h),38
+21,Double curve,27,Pedestrians,37
+9,No passing,2,Speed limit (50km/h),37
+21,Double curve,11,Right-of-way at next intersection,31
+2,Speed limit (50km/h),8,Speed limit (120km/h),29
+34,Turn left ahead,38,Keep right,28

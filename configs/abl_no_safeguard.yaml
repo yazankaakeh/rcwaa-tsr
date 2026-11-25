@@ -4,7 +4,7 @@ seed: 0
 data:
   root: data
   split_file: splits/gtsrb_tracksplit_v1.json
-  img_size: 64
+  img_size: 96
   mean:
   - 0.485
   - 0.456

@@ -1,0 +1,31 @@
+class_id,class_name,corruption,acc_seen_mean
+0,Speed limit (20km/h),gaussian_noise,0.0000
+0,Speed limit (20km/h),brightness,0.0000
+0,Speed limit (20km/h),contrast,0.0000
+27,Pedestrians,motion_blur,0.0000
+27,Pedestrians,brightness,0.0000
+27,Pedestrians,contrast,0.0000
+0,Speed limit (20km/h),motion_blur,0.0259
+39,Keep left,gaussian_noise,0.0259
+19,Dangerous curve left,contrast,0.0296
+19,Dangerous curve left,gaussian_noise,0.0370
+27,Pedestrians,gaussian_noise,0.0370
+21,Double curve,contrast,0.0444
+19,Dangerous curve left,motion_blur,0.0556
+19,Dangerous curve left,brightness,0.0630
+22,Bumpy road,gaussian_noise,0.0778
+40,Roundabout mandatory,gaussian_noise,0.0889
+39,Keep left,contrast,0.1074
+21,Double curve,brightness,0.1185
+39,Keep left,motion_blur,0.1296
+41,End of no passing,gaussian_noise,0.1667
+21,Double curve,motion_blur,0.1815
+28,Children crossing,contrast,0.2037
+21,Double curve,gaussian_noise,0.2111
+34,Turn left ahead,contrast,0.2370
+8,Speed limit (120km/h),gaussian_noise,0.2533
+39,Keep left,brightness,0.2593
+29,Bicycles crossing,gaussian_noise,0.2630
+32,End of all speed and passing limits,gaussian_noise,0.2630
+37,Go straight or left,gaussian_noise,0.2667
+28,Children crossing,gaussian_noise,0.2704
