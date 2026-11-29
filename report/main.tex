@@ -1,0 +1,170 @@
+% ARI5004 Deep Learning -- course project report (CVPR 2025 author kit)
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\input{preamble}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\paperID{ARI5004}
+\def\confName{ARI5004}
+\def\confYear{2026}
+\newcommand{\pp}{\,pp}
+
+\title{Risk-Constrained Weakness-Aware Augmentation\\for Robust Traffic Sign Recognition on Edge Models}
+
+\author{Yazan Kaaka\\
+Bah\c{c}e\c{s}ehir University (BAU), ARI5004 Deep Learning\\
+{\tt\small https://github.com/yazankaakeh/rcwaa-tsr}
+}
+
+\begin{document}
+\maketitle
+
+%--------------------------------------------------------------------
+\begin{abstract}
+Traffic sign classifiers deployed on edge hardware must stay reliable under blur, sensor noise and difficult lighting. Corruption-based data augmentation helps, but it is usually applied with one fixed probability for every class, although augmentation is known to affect classes unequally. We propose \emph{Risk-Constrained Weakness-Aware Augmentation} (RC-WAA), a training-time controller that measures the model's error for every (class, corruption, severity) cell on a held-out \emph{controller-feedback} split. It then reallocates a \emph{fixed} corruption budget toward the weakest cells, within bounds, and includes a clean-accuracy safeguard. We evaluate MobileNetV3-Small on GTSRB with a track-grouped split, a pre-registered protocol, three seeds, and a single final evaluation on the official test set. The key control is fixed-probability corruption augmentation at the \emph{same} budget. On the test set, RC-WAA reaches 94.38\% clean, 92.80\% seen-severity and 87.03\% held-out-severity corruption accuracy. The fixed-probability control reaches 93.63 / 91.79 / 85.67\%, and AugMix 94.12 / 89.44 / 76.23\%. Most of the mean gain over the control comes from one seed, so we report it as small and not yet conclusive. The clearer effect is stability: the seed standard deviation of held-out accuracy falls from 3.19\pp to 0.57\pp. Ablations identify feedback adaptation as the active component. The safeguard never activated in the main runs, which we analyse with an additional stress test.
+\end{abstract}
+
+%--------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+Traffic sign recognition (TSR) is a mature benchmark task: on GTSRB~\cite{stallkamp2012gtsrb}, committees of CNNs exceed human accuracy~\cite{ciresan2012mcdnn,sermanet2011tsr}. Deployed systems, however, face two constraints that benchmark accuracy hides. First, models must be small enough for embedded hardware. Second, inputs are degraded by motion blur, sensor noise and poor illumination or contrast. Common-corruption benchmarks show that accuracy under such shifts can collapse even when clean accuracy is high~\cite{hendrycks2019benchmarking}.
+
+Training with corrupted copies of the data is the standard remedy. It is usually applied uniformly: every class receives every corruption with the same probability. This ignores two facts. Augmentation effects are \emph{class dependent}~\cite{balestriero2022classdep,kirichenko2023classlevel}. And a model's weaknesses are concentrated in a few (class, corruption) combinations, as our diagnosis confirms (\cref{sec:rq1}). A uniform policy therefore spends much of its budget on cells the model already handles.
+
+We ask: \emph{can a feedback-driven, class-aware corruption policy improve robustness under a fixed computational budget, without an unacceptable loss of clean accuracy?} Our contributions are:
+\begin{itemize}
+\item \textbf{RC-WAA}, a lightweight controller that allocates corruption type and severity per class from an exponential moving average of per-cell error on a dedicated feedback split, under an explicit budget, with bounds and a clean-accuracy safeguard (\cref{sec:method}).
+\item \textbf{A leakage-controlled protocol} for GTSRB, pre-registered before training: a track-grouped split, separate controller-feedback and model-validation subsets, held-out corruption severities, and a single locked test evaluation (\cref{sec:setup}).
+\item \textbf{An equal-budget comparison} against fixed-probability corruption augmentation and AugMix~\cite{hendrycks2020augmix}, with ablations of every component, three seeds, and paired bootstrap intervals (\cref{sec:results}).
+\end{itemize}
+
+%--------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+\paragraph{Corruption robustness.} Hendrycks and Dietterich~\cite{hendrycks2019benchmarking} established common-corruption benchmarks. AugMix~\cite{hendrycks2020augmix} mixes chains of augmentations, and AugMax~\cite{wang2021augmax} composes them adversarially. Mintun \etal~\cite{mintun2021interaction} show that the perceptual similarity between training augmentations and test corruptions strongly predicts corruption error. This is a threat to validity for any method trained on the evaluated corruption families, so we evaluate held-out severities and unseen families. CURE-TSR~\cite{temel2017cure} studies challenging conditions specifically for TSR.
+
+\paragraph{Class-dependent and adaptive augmentation.} Balestriero \etal~\cite{balestriero2022classdep} show that augmentation tuned for average accuracy can severely hurt individual classes. Kirichenko \etal~\cite{kirichenko2023classlevel} relate this to class confusions and propose class-conditional policies. CLAM~\cite{jiang2025clam} formulates a two-player game that re-weights classes to reduce these effects. AdaAug~\cite{cheung2022adaaug} learns class- and instance-adaptive policies. These works target clean or worst-class accuracy. They do not allocate corruption families and severities for robustness under a budget.
+
+\paragraph{Worst-group and constrained learning.} Group DRO~\cite{sagawa2020dro} minimises the worst-group loss by re-weighting predefined groups online. Treating (class, corruption) cells as groups, RC-WAA follows the same principle, but it changes the \emph{augmentation distribution} rather than the loss weights. Hounie \etal~\cite{hounie2023invariance} cast augmentation as a constrained-learning problem~\cite{chamon2020pac} that controls when augmentation is applied. Our safeguard uses the same dual-ascent idea with a clean-accuracy constraint.
+
+%--------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+\paragraph{Corruptions.} We use $C{=}4$ corruption families, applied per batch on the GPU to the model-resolution image in $[0,1]$: motion blur (random direction), Gaussian noise, brightness (random brightening or darkening) and contrast. Each family has severities $s\in\{1,\dots,5\}$, with parameters fixed before training. Severities 1--3 are used for training and feedback. Severities 4--5 are \emph{never} generated during training and serve as a generalisation test. Labels are never changed.
+
+\paragraph{Budget.} Let $\pi_k$ be the training frequency of class $k$ and $P_{k,c}$ the probability that a training image of class $k$ is corrupted with family $c$. Every corruption method spends the same expected budget
+\begin{equation}
+\textstyle\sum_k \pi_k \sum_c P_{k,c} = \rho, \qquad \rho = 0.5 .
+\end{equation}
+The \textbf{fixed-probability} control sets $P_{k,c}=\rho/C$ with uniform severities. All methods use the same epochs, optimiser steps and images per step. Augmentation changes \emph{which} pixels are seen, not how many.
+
+\paragraph{Weakness feedback.} After every epoch, the model is evaluated on the controller-feedback split $\mathcal{D}_\text{fb}$ under every seen (family, severity) condition. The resulting error $e_{k,c,s}$ is smoothed with an EMA, $E \leftarrow \beta E + (1-\beta)\,e$ with $\beta=0.5$. Corruptions on $\mathcal{D}_\text{fb}$ are deterministic (seeded), so changes in $E$ reflect the model rather than sampling noise.
+
+\paragraph{Allocation.} The cell score is $w_{k,c} = (\bar E_{k,c} + \epsilon)^\gamma$, where $\bar E_{k,c}$ is the mean over seen severities, $\epsilon{=}0.02$ and $\gamma{=}1$. We set $P_{k,c} = \mathrm{clip}(\lambda w_{k,c}, p_\text{lo}, p_\text{hi})$ with $p_\text{lo}=0.25\rho/C$ and $p_\text{hi}=4\rho/C$, capping each class's total at $0.95$. The multiplier $\lambda$ is found by bisection so that the budget constraint holds exactly. The bounds keep every cell present and stop the controller from collapsing onto a single cell. Severity is sampled from $Q_{k,c,\cdot} = \tfrac12\,\mathcal{U} + \tfrac12\,E_{k,c,\cdot}/\sum_s E_{k,c,s}$, a mixture of uniform and error-proportional.
+
+\paragraph{Clean-accuracy safeguard.} Let $a_t$ be the clean accuracy on $\mathcal{D}_\text{fb}$ at epoch $t$, and $a^\text{ref}_t$ the mean clean $\mathcal{D}_\text{fb}$ accuracy of standard training at the same epoch (three seeds). A dual variable is updated as $\mu \leftarrow \max\!\big(0,\ \mu + \eta\,[(a^\text{ref}_t - a_t) - \tau]\big)$ with $\tau{=}1$\pp and $\eta{=}10$. The budget is scaled to $\rho/(1+\mu)$. Intensity is therefore reduced only while clean accuracy lags standard training by more than $\tau$.
+
+%--------------------------------------------------------------------
+\section{Experimental Setup}
+\label{sec:setup}
+\paragraph{Data and leakage control.} GTSRB training images come as tracks of about 30 frames of the same physical sign. A random image-level split would put near-duplicates into both training and validation. We therefore split the 26{,}640 torchvision training images (888 tracks, 43 classes) \emph{by track}, stratified by class: 70\% train (18{,}420), 15\% controller-feedback (4{,}110), 15\% model validation (4{,}110). The split is frozen with a dataset fingerprint. Feedback data drives only the controller and the safeguard. Validation data is used only for checkpoint selection and development. The official test set (12{,}630 images) was locked and evaluated exactly once, after all decisions were fixed. No horizontal flips are used, because they change sign semantics.
+
+\paragraph{Model and training.} We fine-tune ImageNet-pretrained MobileNetV3-Small~\cite{howard2019mnv3} (1.56\,M parameters, 43-way head, dropout 0.2). Training uses AdamW~\cite{loshchilov2019adamw} (lr $10^{-3}$, weight decay $10^{-4}$), one warm-up epoch followed by cosine decay, batch size 128, 30 epochs, cross-entropy without label smoothing, and mixed precision. The checkpoint with the best validation macro-F1 is kept. Inputs are full images resized to $96{\times}96$ with ImageNet normalisation. The pre-registered resolution check ($64$ vs.\ $96$ px, standard training, validation only) raised clean accuracy from 81.6\% to 91.7\%, so all methods were re-run at 96\,px. The 64\,px results are reported in \cref{sec:sens}.
+
+\paragraph{Methods.} (i) \emph{Standard} training without augmentation. (ii) \emph{Fixed-probability} corruption augmentation. (iii) \emph{AugMix}~\cite{hendrycks2020augmix} (torchvision, without the Jensen--Shannon loss). (iv) \emph{RC-WAA}. Ablations: RC-WAA without class awareness (errors averaged over classes, so the allocation is shared by all classes), without feedback adaptation (allocation estimated once from standard-training errors and kept fixed), and without the safeguard. Each configuration is trained with seeds 0, 1 and 2.
+
+\paragraph{Metrics.} We report clean accuracy, macro-F1, and mean accuracy over the four families at seen (1--3) and held-out (4--5) severities, mean $\pm$ sample standard deviation over seeds. For the test comparison against the fixed control, we also report a paired 95\% bootstrap interval (2{,}000 resamples of test images) on seed-averaged per-image correctness. This interval reflects test-sample uncertainty, not training-seed variance.
+
+%--------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Method & Clean acc. & Macro-F1 & Corr.\ seen (1--3) & Corr.\ held-out (4--5) & Noise held-out \\
+\midrule
+Standard training      & 93.21 $\pm$ 1.37 & 89.38 $\pm$ 1.91 & 84.17 $\pm$ 1.35 & 65.73 $\pm$ 1.44 & 28.01 $\pm$ 3.12 \\
+Fixed-probability ($\rho{=}0.5$) & 93.63 $\pm$ 1.20 & 90.62 $\pm$ 2.50 & 91.79 $\pm$ 1.67 & 85.67 $\pm$ 3.19 & 79.64 $\pm$ 3.74 \\
+AugMix                 & 94.12 $\pm$ 1.02 & 91.37 $\pm$ 1.51 & 89.44 $\pm$ 1.05 & 76.23 $\pm$ 1.49 & 45.72 $\pm$ 2.35 \\
+\textbf{RC-WAA (ours)} & \textbf{94.38 $\pm$ 0.34} & \textbf{91.65 $\pm$ 1.01} & \textbf{92.80 $\pm$ 0.24} & \textbf{87.03 $\pm$ 0.57} & \textbf{82.04 $\pm$ 0.77} \\
+\midrule
+\quad -- class awareness   & 94.12 $\pm$ 0.66 & 91.08 $\pm$ 0.86 & 92.48 $\pm$ 0.68 & 86.59 $\pm$ 1.16 & 81.83 $\pm$ 1.28 \\
+\quad -- feedback adaptation & 93.52 $\pm$ 0.97 & 90.71 $\pm$ 1.27 & 91.73 $\pm$ 1.51 & 85.09 $\pm$ 2.82 & 80.90 $\pm$ 2.72 \\
+\quad -- safeguard         & \multicolumn{5}{c}{identical to RC-WAA (the safeguard never activated, $\mu{=}0$ throughout)} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Official GTSRB test set} (12{,}630 images, evaluated once). Accuracy in \%, mean $\pm$ std over three seeds, selected (best-validation) checkpoints. All corruption methods use the same budget $\rho=0.5$.}
+\label{tab:test}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/test_bars.pdf}
+\caption{Test accuracy (mean $\pm$ std over seeds). Corruption augmentation drives the robustness gain. RC-WAA matches or slightly exceeds the equal-budget fixed policy, with much smaller spread.}
+\label{fig:bars}
+\end{figure}
+
+\subsection{Where does standard training fail? (RQ1)}
+\label{sec:rq1}
+On validation, standard training reaches 91.7\% clean accuracy but only 81.6\% (seen) and 62.6\% (held-out) under corruption. Gaussian noise is by far the weakest family (25.4\% at held-out severities), followed by motion blur (71.2\%), contrast (73.2\%) and brightness (80.7\%). Errors are concentrated rather than uniform. The weakest cells are \emph{Dangerous curve left} under contrast and blur, \emph{Pedestrians} and \emph{Keep left} under noise, and \emph{Speed limit 20} under noise (\cref{fig:controller}, left). The most frequent confusions are between neighbouring speed limits (30$\to$50, 70$\to$50) and mirrored signs (curve left$\to$right).
+
+\subsection{Does feedback allocation beat a fixed policy? (RQ2)}
+\Cref{tab:test} and \cref{fig:bars} give the test results. Corruption augmentation itself is the dominant factor. At the same budget, the fixed policy raises held-out corruption accuracy from 65.7\% to 85.7\%, and noise robustness from 28.0\% to 79.6\%. AugMix improves clean accuracy but transfers much less to these corruptions (76.2\% held-out). RC-WAA has the best mean on every metric. Against the fixed control, the paired bootstrap differences are $+0.75$\pp\ clean $[+0.53, +0.96]$, $+1.01$\pp\ seen $[+0.86, +1.17]$ and $+1.37$\pp\ held-out $[+1.21, +1.52]$.
+
+We do \emph{not} read this as a conclusive improvement. Per seed, the held-out differences are $-0.21$, $+4.39$ and $-0.09$\pp. The mean gain is driven by seed~1, where the fixed policy produced a weak model. On validation (4{,}110 images, often a single track per class) the two methods were tied (seen 91.35 vs.\ 91.71\%, held-out 84.56 vs.\ 84.43\%). The robust finding is \textbf{stability} (\cref{fig:seeds}). RC-WAA's seed standard deviation is 0.24\pp\ (seen) and 0.57\pp\ (held-out), against 1.67\pp\ and 3.19\pp\ for the fixed policy. Under the same budget, feedback allocation avoided the poor runs that uniform allocation occasionally produced.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/seed_stability.pdf}
+\caption{Held-out corruption accuracy on test for each seed (dots) and mean (bar). Feedback-driven variants are more consistent. Removing feedback adaptation restores the spread of the fixed policy.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Which components matter? (RQ4)}
+Removing \textbf{feedback adaptation} (a fixed allocation estimated from standard-training errors) is the most harmful ablation. Held-out accuracy drops to 85.09\%, below the fixed control, and the seed spread returns (2.82\pp). Weaknesses therefore have to be tracked as they move during training: \cref{fig:controller} (right) shows the budget shifting toward noise and away from contrast as training progresses. Removing \textbf{class awareness} costs only 0.44\pp\ held-out and keeps most of the stability, so most of the benefit comes from adapting the \emph{family and severity} mix over time, not from per-class targeting. The allocation is also only weakly correlated with the baseline's error map ($r{=}0.25$), because it follows the \emph{current} model's weaknesses.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/controller.pdf}
+\caption{\textbf{Left:} validation error of standard training per class and family (seen severities; MB motion blur, GN Gaussian noise, BR brightness, CO contrast). \textbf{Middle:} RC-WAA's final allocation $P_{k,c}$ (seed 0). \textbf{Right:} share of the corruption budget per family over training. The dashed line is the fixed policy.}
+\label{fig:controller}
+\end{figure*}
+
+\subsection{Clean-accuracy safeguard (RQ3)}
+In all main runs the dual variable stayed at $\mu=0$. Corruption augmentation \emph{improved} clean accuracy relative to standard training (RC-WAA $+1.17$\pp\ on test), so the constraint was never active and the ``--~safeguard'' ablation is identical to RC-WAA. H3 (clean accuracy within $\tau$ of standard training) holds, but the safeguard's contribution cannot be measured at $\rho=0.5$. In a post-hoc stress test (validation only, three seeds), we raised the budget to $\rho=0.9$ for both the fixed policy and RC-WAA. Even then, clean accuracy stayed above standard training (fixed 93.17\%, RC-WAA 94.31\%, standard 91.74\%). The safeguard fired only briefly in early epochs in two of three seeds ($\mu\le0.09$, budget never below 0.83). Its effect was within seed noise (with vs.\ without safeguard: 94.31 vs.\ 94.21\% clean, 86.55 vs.\ 86.24\% held-out). On GTSRB with these corruption strengths, clean accuracy is not at risk, so the safeguard is a cheap insurance rather than an active component. At $\rho=0.9$ RC-WAA again had higher means and lower spread than the fixed policy (held-out 86.55$\pm$0.53 vs.\ 85.53$\pm$1.04\%).
+
+\subsection{Generalisation beyond the training corruptions}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/family_heldout.pdf}
+\caption{Test accuracy per family at held-out severities 4--5. The largest gains are on Gaussian noise, the baseline's weakest family.}
+\label{fig:family}
+\end{figure}
+Per family (\cref{fig:family}), the largest gain is on Gaussian noise. RC-WAA also has the lowest spread on every family. Following Mintun \etal~\cite{mintun2021interaction}, we additionally test two families never used in training (defocus blur, JPEG compression; validation only, after the test evaluation). Averaged over severities 1--5, both corruption-trained policies transfer: defocus accuracy rises from 88.25\% (standard) to 92.21\% (fixed) and 92.32\% (RC-WAA), and JPEG accuracy from 83.38\% to 89.31\% and 88.90\%. AugMix lies between them (91.84\%, 87.71\%). RC-WAA and the fixed policy are tied on unseen families, with RC-WAA again showing a smaller spread (0.87 vs.\ 1.66\pp\ on defocus). Training on blur and noise therefore generalises to related, unseen degradations. Feedback allocation neither helps nor hurts this transfer.
+
+\subsection{Resolution sensitivity and cost}
+\label{sec:sens}
+At $64{\times}64$ input (validation, archived before the switch), every method was about 8--10\pp\ worse (standard 81.6\% clean / 70.9\% seen / 53.9\% held-out). At that resolution, RC-WAA was tied with or slightly below the fixed policy (83.38 vs.\ 83.70\% seen, 75.27 vs.\ 76.42\% held-out). The ranking between the two is therefore not stable across settings, which is consistent with our cautious reading of RQ2. The feedback pass (13 conditions on 4{,}110 images per epoch) takes about 107\,s per run, raising wall-clock time from 5.3 to 7.0 minutes per 30-epoch run on an RTX 3050 laptop GPU (+33\%). Inference cost is unchanged.
+
+%--------------------------------------------------------------------
+\section{Discussion and Limitations}
+\textbf{Absolute accuracy.} Our 94.4\% clean test accuracy is well below the best published GTSRB results (99.46\% for a CNN committee~\cite{ciresan2012mcdnn}). We use a 1.56\,M-parameter edge model, fewer training images (track-grouped probe/validation hold-out), full images without ROI cropping, and no geometric augmentation, so that the comparison isolates corruption allocation. \textbf{Validation noise.} With a track-grouped split, many classes have a single validation track, so worst-class metrics are dominated by noise and we do not interpret them. \textbf{Seeds.} Three seeds are enough to see the variance reduction but not to establish a mean difference of about 1\pp. \textbf{Overlap of train and test corruptions.} The main metrics use the training families at other severities. The unseen-family test addresses this only partially. \textbf{Deviations from the proposal}, all logged in the protocol: 96\,px input (pre-registered check), 26{,}640 rather than 39{,}209 training images, AugMix without the JSD loss, and corruptions applied at model resolution.
+
+%--------------------------------------------------------------------
+\section{Conclusion}
+Under an equal corruption budget, a feedback-driven, class-aware allocation (RC-WAA) matches and on average slightly exceeds uniform corruption augmentation on GTSRB with an edge model. It also cuts seed-to-seed variance of corruption robustness by a factor of about 5--7, at no inference cost and about 33\% more training time. Feedback adaptation is the active ingredient. The clean-accuracy safeguard is not needed at moderate budgets. The main lesson is methodological: without the equal-budget fixed-probability control, RC-WAA would appear to improve held-out robustness by more than 21\pp. Almost all of that improvement comes from the corruptions themselves.
+
+\paragraph{AI use and reproducibility.} Code, configurations, the pre-registered protocol and change log, all run records, and the test-access log are in the repository. In line with the course's AI policy, Claude (Anthropic) was used as declared in the accompanying AI Use Declaration. This included literature search, implementation of Phases 2--7, running the experiments, and drafting this report.
+
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}
+}
+\end{document}

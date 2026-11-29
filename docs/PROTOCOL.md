@@ -151,3 +151,4 @@ The official test set is only downloaded and read by `scripts/final_eval.py` (Ph
 | 2026-11-25 | Phases 1-6 executed on local RTX 3050 (implementation and runs by Claude at the student's request; see AI Use Declaration) | Time constraint |
 | 2026-11-25 | Input size switched 64 -> 96 for all methods (pre-registered D-006 check, decided on val only: baseline clean acc 81.6 -> 91.7, macro-F1 73.3 -> 86.9, 3 seeds). All Phase 1-6 runs repeated at 96 px; 64 px results archived in results/64px | D-006 |
 | 2026-11-25 | Phase 7 executed once (all 21 frozen 96 px runs), results in results/phase7_test.md | Final evaluation |
+| 2026-11-29 | Post-Phase-7 extras, validation only: unseen families (defocus, JPEG) on frozen checkpoints; safeguard stress test at rho = 0.9 (fixed vs RC-WAA vs RC-WAA without safeguard, 3 seeds). Results in results/extra_* | Not used for any decision on the main results |
