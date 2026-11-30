@@ -109,8 +109,8 @@ def main():
             summary.setdefault(e, {})[fam] = a.tolist()
         lines.append(f"| {e} | " + " | ".join(cells) + " |")
     text = "\n".join(lines) + "\n"
-    (out / "summary.md").write_text(text)
-    (out / "per_run.json").write_text(json.dumps(summary, indent=1))
+    (out / "summary.md").write_text(text, encoding="utf-8")
+    (out / "per_run.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(text)
 
 

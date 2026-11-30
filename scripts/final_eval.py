@@ -80,7 +80,7 @@ def main():
         res = {"run": str(rd), "seed": cfg["seed"], "clean": clean,
                "robust": {k: v for k, v in rep.items() if k != "per_condition"},
                "per_condition": rep["per_condition"]}
-        (rd / "test_metrics.json").write_text(json.dumps(res, indent=1))
+        (rd / "test_metrics.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
         exp = cfg["experiment"]
         per_exp[exp].append(res)
         correct[exp].append({
@@ -121,8 +121,8 @@ def main():
                 cells.append(f"{mu:+.2f} [{lo:+.2f}, {hi:+.2f}]")
             lines.append(f"| {e} | " + " | ".join(cells) + " |")
     text = "\n".join(lines) + "\n"
-    (out.with_suffix(".md")).write_text(text)
-    (out / "per_run.json").write_text(json.dumps(per_exp, indent=1))
+    (out.with_suffix(".md")).write_text(text, encoding="utf-8")
+    (out / "per_run.json").write_text(json.dumps(per_exp, indent=1), encoding="utf-8")
     print(text)
 
 

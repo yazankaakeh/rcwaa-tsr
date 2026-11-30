@@ -71,11 +71,11 @@ def main() -> None:
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        with open(out.with_suffix(".csv"), "w", newline="") as f:
+        with open(out.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
-        out.with_suffix(".md").write_text(text)
+        out.with_suffix(".md").write_text(text, encoding="utf-8")
         print(f"Saved {out.with_suffix('.csv')} and {out.with_suffix('.md')}")
 
 

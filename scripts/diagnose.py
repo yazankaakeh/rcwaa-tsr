@@ -87,7 +87,7 @@ def main() -> None:
                for k in keys}
         conds = reps[0]["per_condition"].keys()
         agg["per_condition"] = {c: float(np.mean([r["per_condition"][c] for r in reps])) for c in conds}
-        (out / f"robust_baseline_{split_name}.json").write_text(json.dumps(agg, indent=1))
+        (out / f"robust_baseline_{split_name}.json").write_text(json.dumps(agg, indent=1), encoding="utf-8")
 
     acc = np.nanmean(val_cell_acc, axis=0)     # (K, C)
     order = np.dstack(np.unravel_index(np.argsort(acc, axis=None), acc.shape))[0]

@@ -2,7 +2,18 @@
 
 Master's research project (BAU, Deep Learning). MobileNetV3-Small on GTSRB.
 
-> **Status:** Phase 1 (clean baseline) implemented. No results are reported yet; numbers will only appear in `results/` after runs are executed. The proposed method is a hypothesis under test, not a claimed improvement.
+> **Status:** complete. Phases 0–7 done (21 runs × 30 epochs at 96 px, 3 seeds, one locked test evaluation), plus post-hoc validation-only extras. Report: [`report/RC-WAA_report.pdf`](report/RC-WAA_report.pdf). Colab: [`notebooks/RC-WAA_colab.ipynb`](notebooks/RC-WAA_colab.ipynb).
+
+## Results (official GTSRB test set, mean ± std over 3 seeds)
+
+| Method | Clean | Corr. seen (sev 1–3) | Corr. held-out (sev 4–5) |
+|---|---|---|---|
+| Standard training | 93.21 ± 1.37 | 84.17 ± 1.35 | 65.73 ± 1.44 |
+| Fixed-probability (ρ = 0.5) | 93.63 ± 1.20 | 91.79 ± 1.67 | 85.67 ± 3.19 |
+| AugMix | 94.12 ± 1.02 | 89.44 ± 1.05 | 76.23 ± 1.49 |
+| **RC-WAA (ours)** | **94.38 ± 0.34** | **92.80 ± 0.24** | **87.03 ± 0.57** |
+
+RC-WAA has the best mean, but most of its gain over the equal-budget fixed policy comes from one seed, so it is not yet conclusive. The robust finding is much lower seed-to-seed variance. Ablations show that feedback adaptation is the active component. Full tables: `results/phase7_test.md`, `results/phase6_ablations.md`. Deviations from the proposal are logged in `docs/PROTOCOL.md`.
 
 ## Repository layout
 
@@ -38,7 +49,7 @@ python scripts/aggregate_runs.py runs/baseline_noaug --out results/phase1_baseli
 
 ## Colab
 
-Open `notebooks/01_phase1_baseline_colab.ipynb`, set `REPO_URL`, run top to bottom. Runs go to Google Drive; interrupted runs continue with `--resume <run_dir>`.
+Open `notebooks/RC-WAA_colab.ipynb` (T4 GPU, about 15 min): it installs the code, verifies the frozen split, runs a 5-epoch demo of the fixed policy and RC-WAA, and shows the final results. Local full runs: `scripts/run_all.ps1` (Windows) or the loop in the notebook's last cell.
 
 ## Leakage safeguards (summary)
 
