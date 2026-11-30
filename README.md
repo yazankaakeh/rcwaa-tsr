@@ -2,7 +2,7 @@
 
 Master's research project (BAU, Deep Learning). MobileNetV3-Small on GTSRB.
 
-> **Status:** complete. Phases 0–7 done (21 runs × 30 epochs at 96 px, 3 seeds, one locked test evaluation), plus post-hoc validation-only extras. Report: [`report/RC-WAA_report.pdf`](report/RC-WAA_report.pdf). Colab: [`notebooks/RC-WAA_colab.ipynb`](notebooks/RC-WAA_colab.ipynb).
+> **Status:** complete. Phases 0–7 done (21 runs × 30 epochs at 96 px, 3 seeds, one locked test evaluation), plus post-hoc validation-only extras. Report: [`report/RC-WAA_report.pdf`](report/RC-WAA_report.pdf). Colab: [`notebooks/RC-WAA_colab.ipynb`](notebooks/RC-WAA_colab.ipynb) ([open in Colab](https://colab.research.google.com/github/yazankaakeh/rcwaa-tsr/blob/main/notebooks/RC-WAA_colab.ipynb)). Verified run on Kaggle (T4 GPU, all 21 checkpoints reproduce the logged validation numbers within 0.16 pp): https://www.kaggle.com/code/yazankaakeh/rcwaa-tsr
 
 ## Results (official GTSRB test set, mean ± std over 3 seeds)
 
