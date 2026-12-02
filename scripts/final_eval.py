@@ -75,8 +75,11 @@ def main():
         model.load_state_dict(torch.load(rd / "best.pt", map_location=device, weights_only=False)["model"])
         preds = predict_conditions(model, X, norm, all_conditions(), amp, seed=777)
         rep = robust_report(preds, y, m["num_classes"])
-        onehot = np.eye(m["num_classes"])[preds[(None, None)]] * 10.0   # metrics from hard preds
-        clean = scalar_view(classification_metrics(onehot, y, m["num_classes"]))
+        # Only hard predictions are kept per condition, so report label-based metrics only.
+        # NLL and ECE need the model's real logits and are therefore NOT computed on test.
+        onehot = np.eye(m["num_classes"])[preds[(None, None)]]
+        cm_ = classification_metrics(onehot, y, m["num_classes"])
+        clean = {k: cm_[k] for k in ("accuracy", "balanced_accuracy", "macro_f1", "worst_class_recall")}
         res = {"run": str(rd), "seed": cfg["seed"], "clean": clean,
                "robust": {k: v for k, v in rep.items() if k != "per_condition"},
                "per_condition": rep["per_condition"]}
